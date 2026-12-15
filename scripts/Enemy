@@ -1,0 +1,60 @@
+global enemy_party = []
+global battle_msg = ""
+var thinking = false
+var over = false
+
+fn make_creature(kind) {
+  var c = data_row("Creatures", kind)
+  var moves = []
+  if c.move1 != "" { add(moves, c.move1) }
+  if c.move2 != "" { add(moves, c.move2) }
+  if c.move3 != "" { add(moves, c.move3) }
+  if c.move4 != "" { add(moves, c.move4) }
+  return {kind: kind, hp: c.hp, max_hp: c.hp, moves: moves}
+}
+
+when created {
+enemy_party = []
+add(enemy_party, make_creature(enemy_kind))
+var c = data_row("Creatures", enemy_kind)
+set_sprite(c.sprite)
+turn = "player"
+battle_msg = ""
+}
+
+every frame {
+  text(enemy_kind + " HP: " + str(enemy_party[0].hp), x - 18, y - 34)
+  if turn == "enemy" and not thinking and not over and enemy_party[0].hp > 0 {
+    thinking = true
+    after 2 seconds {
+      var m = data_row("Moves", choose(enemy_party[0].moves))
+      if random_int(1, 100) <= m.accuracy {
+        party[0].hp -= m.power
+        battle_msg = enemy_kind + " used " + m.name + "!"
+      } else {
+        battle_msg = enemy_kind + " missed!"
+      }
+      turn = "player"
+      thinking = false
+    }
+  }
+  if enemy_party[0].hp <= 0 and not over {
+    over = true
+    after 3 seconds {
+      close_screen()
+    }
+  }
+  if party[0].hp <= 0 and not over {
+    over = true
+    after 3 seconds {
+      close_screen()
+    }
+  }
+  if over and enemy_party[0].hp <= 0 {
+    text("You Won!", 140, 75)
+  }
+    if over and party[0].hp <= 0 {
+    text("You Lost...", 140, 75)
+  }
+    text(battle_msg, 140, 160)
+}
